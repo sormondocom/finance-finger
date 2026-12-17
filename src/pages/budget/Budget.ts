@@ -2,11 +2,12 @@ import './budget.css';
 import { makeHelpBtn } from '@/utils/helpNav';
 import { showPageError } from '@/utils/errorUI';
 import { getIncomeSources, getExpenses, getCategories, getCardCharges, getBankAccounts, getDebtAccounts } from '@/db';
-import { toMonthly, sourceMonthly } from '@/utils/finance';
+import { toMonthly } from '@/utils/finance';
+import { computeAvailableFunds } from '@/utils/availableFunds';
 import { showMascot } from '@/mascot/Mascot';
 import { renderBuckets } from './BudgetBuckets';
 import { renderSummary, renderDonut, renderBreakdown, renderCashFlow, renderEmpty, type CategoryTotals } from './BudgetPanels';
-import type { ExpenseCategory, Expense, IncomeSource, CardCharge, BankAccount, DebtAccount } from '@/types';
+import type { ExpenseCategory, Expense, CardCharge, BankAccount, DebtAccount } from '@/types';
 
 export class BudgetPage {
   private container!: HTMLElement;
@@ -42,17 +43,9 @@ export class BudgetPage {
       (c) => c.date >= monthStart && c.date < monthEnd,
     );
 
-    const monthlyIncome = sources
-      .filter((s: IncomeSource) => s.active)
-      .reduce((sum, s) => sum + sourceMonthly(s), 0);
-
     const recurringExpenses = expenses.filter((e: Expense) => e.recurring);
-    const monthlyExpenses = recurringExpenses.reduce(
-      (sum, e) => sum + toMonthly(e.amount, e.recurringFrequency ?? 'monthly'),
-      0,
-    );
-
-    const surplus = monthlyIncome - monthlyExpenses;
+    const { monthlyIncome, monthlyExpenses, surplus, debtMinimums, available } =
+      computeAvailableFunds(sources, expenses, debtAccounts);
 
     el.innerHTML = '';
 
@@ -77,7 +70,7 @@ export class BudgetPage {
     const bucketsSection = renderBuckets(categories, recurringExpenses, monthlyIncome, monthCharges, bucketsCtx);
     if (bucketsSection) el.appendChild(bucketsSection);
 
-    el.appendChild(renderSummary(monthlyIncome, monthlyExpenses, surplus));
+    el.appendChild(renderSummary(monthlyIncome, monthlyExpenses, surplus, debtMinimums, available));
 
     const catMap = new Map(categories.map((c: ExpenseCategory) => [c.id, c]));
     const byCat = new Map<string, number>();
@@ -111,7 +104,7 @@ export class BudgetPage {
     el.appendChild(main);
 
     if (monthlyIncome > 0) {
-      el.appendChild(renderCashFlow(monthlyIncome, monthlyExpenses, surplus));
+      el.appendChild(renderCashFlow(monthlyIncome, monthlyExpenses, surplus, debtMinimums, available));
     }
 
     if (surplus < 0) {

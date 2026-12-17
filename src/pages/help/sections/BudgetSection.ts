@@ -18,6 +18,7 @@ function cardBudgetSummary(): HTMLElement {
       <div class="help-step"><span class="help-step-num">💵</span><div class="help-step-body"><strong>Total monthly income</strong> — sum of all active recurring income sources, normalized to monthly.</div></div>
       <div class="help-step"><span class="help-step-num">🧾</span><div class="help-step-body"><strong>Total recurring expenses</strong> — all recurring bills normalized to monthly.</div></div>
       <div class="help-step"><span class="help-step-num">📈</span><div class="help-step-body"><strong>Surplus or deficit</strong> — income minus expenses. If this is negative, Buck or Penny slide in automatically with a heads-up.</div></div>
+      <div class="help-step"><span class="help-step-num">🎯</span><div class="help-step-body"><strong>Free after minimums</strong> — surplus minus every debt's minimum payment, normalized to monthly. Shows up once you have debt with minimums set. Those minimums aren't expense records, so the surplus above treats them as spare cash when they aren't. This is the honest leftover, and it's what the Debt page offers for extra payments.</div></div>
     </div>
   `;
   return card;

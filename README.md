@@ -392,6 +392,8 @@ The mascot fires automatically on the Budget page if you are running a deficit (
 
 **Amortization schedule** — Each card shows a full date-stamped schedule: period, payment, principal, interest split, and remaining balance. The footer summarizes total paid and total interest. An **extra payment** field lets you add a per-period amount on top of the minimum for that one account, to see how it changes the payoff date and interest — the schedule recalculates live, and a banner shows the interest and time saved if the extra payment pays the account off within the chosen horizon.
 
+**Editable Payment cells — literal month-by-month plans** — Every row's **Payment** is itself an editable field, defaulting to the minimum plus the flat extra payment above. Click into any row and type a real amount — "$1,000 in April, $2,000 in June" — and the rest of the schedule recalculates from that point forward: the overridden row gets a gold highlight, every later row inherits the smaller balance, and a **Reset to minimum payments** link appears to clear the flat extra payment and every custom row at once, back to the plain pre-calculated schedule (clearing a single field's value, instead, reverts just that one row). A typed amount can never exceed what's actually owed that period — it's capped to the exact payoff amount, same as the flat extra payment. Custom payments are kept per account, so switching the dropdown to model a different card and back preserves what you typed. This grid and the Payoff Strategy panel's own extra payment are entirely independent, so you can run two different what-if scenarios side by side without either one disturbing the other.
+
 **Payoff strategies** — Three modes:
 
 | Strategy | How it works |
@@ -403,6 +405,8 @@ The mascot fires automatically on the Budget page if you are running a deficit (
 When a card is paid off, its full minimum payment **rolls over** to the next focus card automatically — no money leaves your budget, it just accelerates the next debt.
 
 **What-if grid** — Enter any extra monthly payment and instantly see months saved and interest avoided across your entire debt stack, compared to paying minimums only.
+
+**Grounded in your real budget** — Both extra-payment fields (the strategy what-if and the amortization schedule) show **Available from budget** — your actual monthly income, minus recurring expenses, minus every debt's minimum payment. **Apply all** fills in exactly that figure, so payoff projections start from money you really have rather than a guessed number. The figure recalculates whenever income, expenses, or debt change. Entering more than that is still allowed — modelling "what if I freed up another $200" is useful — but it's flagged inline so a stretch goal never quietly reads as a plan. The same chain appears on the Budget page as **Debt minimums** and **Free after minimums** rows, so both pages agree on what's actually spare.
 
 **Minimum payment trap detector** — Flags any card where paying minimums only would take more than 3 years to pay off, or where interest would exceed 50% of the original balance. When triggered, Buck or Penny slides in with a pointed comment about the math.
 
@@ -790,6 +794,8 @@ The Budget page shows a real-time visual breakdown of your monthly spending.
 **Summary bar**
 
 The top bar shows total monthly income, total recurring expenses, and the surplus or deficit. These numbers match the Income and Expenses summary cards on the Dashboard.
+
+Once you have debt accounts with minimum payments set, a fourth card appears: **Free after minimums** — the surplus with every debt's minimum payment subtracted. Debt minimums aren't expense records, so the plain surplus silently counts them as spare cash; this card is what's genuinely left over, and it's the same figure the Debt page offers as **Available from budget** for extra payments. The **Monthly cash flow** card below shows the full chain: income → expenses → surplus → debt minimums → free after minimums. Minimums are normalised to a monthly cost, so a $100 biweekly minimum counts as $216.67/month, not $100.
 
 **Spending buckets**
 
@@ -1345,8 +1351,8 @@ You now each have the other's public key saved as a contact. You will not need t
 
 1. Confirm all cards are entered in **Debt** with accurate balances, APRs, and minimums.
 2. Switch to the **Avalanche** tab for the cheapest path, or **Snowball** for the fastest psychological wins.
-3. Use the **What-if grid** — try $100, $200, and $300 in extra monthly payments to find the highest amount your budget can support.
-4. Cross-check that amount against your **Budget** page surplus to confirm you actually have it available.
+3. Use the **What-if grid** — the extra-payment field shows **Available from budget**, already net of all your minimums. Click **Apply all** to model the most your budget genuinely supports, or try smaller amounts to find a comfortable pace.
+4. If you enter more than that, the inline warning tells you exactly how far over you are — treat it as a target to free up, not a plan.
 5. Open **What If?** to model "what if I cancel two streaming subscriptions and redirect $30/month to debt?" Add those expense cuts as a film and layer it onto your budget to see the compounded payoff acceleration.
 6. Record each payment on the Debt page. When a card hits zero, enjoy the celebration — then watch the rolled-over payment start chewing through the next one.
 

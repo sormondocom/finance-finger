@@ -30,6 +30,11 @@ import type {
 //
 // PAYMENT PER PERIOD
 //   payment = min(minPayment + extraPayment,  B + I)   ← never overpay
+//   A caller-supplied per-period override replaces (minPayment + extraPayment)
+//   entirely for that one period — it is still capped at B + I, so a card can
+//   never be overpaid even by a manually-typed amount. This lets a schedule
+//   model literal month-by-month plans ("$1,000 in April, $2,000 in June")
+//   on top of the flat extra-payment default, independent of it.
 //
 // PRINCIPAL REDUCTION
 //   Δ = payment − I
@@ -66,7 +71,7 @@ import type {
 //
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const PERIODS_PER_YEAR: Record<PaymentCycle, number> = {
+export const PERIODS_PER_YEAR: Record<PaymentCycle, number> = {
   weekly:      52,
   biweekly:    26,
   semimonthly: 24,
@@ -92,7 +97,7 @@ function addPeriods(start: Date, periods: number, cycle: PaymentCycle): Date {
   return d;
 }
 
-function calcMinPayment(card: DebtAccount, balance: number): number {
+export function calcMinPayment(card: DebtAccount, balance: number): number {
   if (card.minimumPaymentValue == null) return 0;
   if (card.minimumPaymentType === 'fixed') {
     return Math.min(balance, card.minimumPaymentValue);
@@ -108,6 +113,7 @@ export function amortizeSingleCard(
   extraPayment = 0,
   startDate = new Date(),
   maxPeriods = MAX_PERIODS,
+  paymentOverrides?: Map<number, number>,
 ): AmortizationResult {
   const baseRate = card.apr / 100 / PERIODS_PER_YEAR[card.paymentCycle];
 
@@ -126,9 +132,10 @@ export function amortizeSingleCard(
 
     const interest = balance * periodicRate;
     const minPayment = calcMinPayment(card, balance);
-    let payment = minPayment + extraPayment;
+    const override = paymentOverrides?.get(period);
+    let payment = override != null ? Math.max(0, override) : minPayment + extraPayment;
 
-    // Cap: never pay more than what's owed
+    // Cap: never pay more than what's owed, even on a manually-typed override
     payment = Math.min(payment, balance + interest);
 
     // If APR is so high that min payment < interest, that's the trap — show it

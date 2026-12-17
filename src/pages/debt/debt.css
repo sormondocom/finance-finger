@@ -998,6 +998,67 @@
   color: var(--color-text-muted);
 }
 
+.extra-payment-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.extra-payment-funds {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.extra-payment-funds-label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.extra-payment-funds-value {
+  font-weight: var(--weight-bold);
+  color: var(--status-paid);
+}
+
+.extra-payment-funds-value.negative { color: var(--color-text-muted); }
+
+.extra-payment-funds-note { color: var(--color-text-muted); }
+
+.extra-payment-apply {
+  background: none;
+  border: none;
+  padding: 0;
+  width: auto;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  color: var(--ff-gold-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.extra-payment-apply:hover { color: var(--ff-rust); }
+
+/* `display:flex` below would otherwise defeat the `hidden` attribute. */
+.extra-payment-warning[hidden] { display: none; }
+
+.extra-payment-warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--status-past-due-fill, rgba(220, 38, 38, 0.08));
+  border: 1px solid var(--status-past-due);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--status-past-due);
+}
+
 /* ── What-if comparison ─────────────────────────────────────────────────── */
 
 .whatif-grid {
@@ -1158,6 +1219,41 @@
 
 .schedule-table .interest-cell { color: var(--ff-rust); }
 .schedule-table .balance-cell  { font-weight: var(--weight-semibold); }
+
+.schedule-payment-input {
+  width: 100px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+/* A row with a custom payment gets a gold accent so it reads as "the user's
+   plan" at a glance, distinct from rows still following the default. */
+.schedule-row-custom {
+  background: rgba(201, 168, 76, 0.08);
+}
+
+.schedule-row-custom .schedule-payment-input {
+  border-color: var(--ff-gold-dark);
+  font-weight: var(--weight-semibold);
+}
+
+.schedule-reset-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  width: auto;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--ff-gold-dark);
+  text-decoration: underline;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.schedule-reset-btn:hover { color: var(--ff-rust); }
 
 /* ── Education callout ──────────────────────────────────────────────────── */
 

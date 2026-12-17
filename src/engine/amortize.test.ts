@@ -116,6 +116,81 @@ describe('amortizeSingleCard', () => {
     expect(result.debtFreeDate!.getTime()).toBe(lastDate.getTime());
   });
 
+  it('applies a per-period payment override in place of minimum + extra for that period only', () => {
+    const card = makeCard({
+      balance: 2000, apr: 12,
+      minimumPaymentType: 'fixed', minimumPaymentValue: 50,
+    });
+    const overrides = new Map([[2, 1000]]); // period 2 only
+    const result = amortizeSingleCard(card, 0, START, undefined, overrides);
+
+    expect(result.schedule[0]!.payment).toBeCloseTo(50, 2); // period 1 — untouched
+    expect(result.schedule[1]!.payment).toBeCloseTo(1000, 2); // period 2 — overridden
+    expect(result.schedule[2]!.payment).toBeCloseTo(50, 2); // period 3 — back to default
+  });
+
+  it('a payment override changes the trajectory for every period after it', () => {
+    const card = makeCard({
+      balance: 2000, apr: 12,
+      minimumPaymentType: 'fixed', minimumPaymentValue: 50,
+    });
+    const baseline = amortizeSingleCard(card, 0, START);
+    const withOverride = amortizeSingleCard(card, 0, START, undefined, new Map([[2, 1000]]));
+
+    // Paying an extra $950+ in period 2 leaves a smaller balance for every
+    // subsequent period, so it pays off sooner and costs less interest overall.
+    expect(withOverride.periodsToPayoff).toBeLessThan(baseline.periodsToPayoff);
+    expect(withOverride.totalInterest).toBeLessThan(baseline.totalInterest);
+    expect(withOverride.schedule[2]!.remainingBalance).toBeLessThan(baseline.schedule[2]!.remainingBalance);
+  });
+
+  it('caps an override at the balance plus interest — never overpays', () => {
+    const card = makeCard({
+      balance: 500, apr: 12,
+      minimumPaymentType: 'fixed', minimumPaymentValue: 50,
+    });
+    const result = amortizeSingleCard(card, 0, START, undefined, new Map([[1, 999_999]]));
+
+    expect(result.schedule[0]!.remainingBalance).toBeCloseTo(0, 2);
+    expect(result.schedule[0]!.payment).toBeLessThan(999_999);
+    expect(result.schedule).toHaveLength(1); // paid off in one period
+  });
+
+  it('a negative override is treated as zero, not a credit', () => {
+    const card = makeCard({
+      balance: 1000, apr: 12,
+      minimumPaymentType: 'fixed', minimumPaymentValue: 50,
+    });
+    const result = amortizeSingleCard(card, 0, START, undefined, new Map([[1, -500]]));
+
+    expect(result.schedule[0]!.payment).toBe(0);
+    // Balance still grows by the period's interest, same as a $0 payment would.
+    expect(result.schedule[0]!.remainingBalance).toBeGreaterThan(1000);
+  });
+
+  it('an override for a period beyond the actual payoff length is simply unused', () => {
+    const card = makeCard({
+      balance: 500, apr: 12,
+      minimumPaymentType: 'fixed', minimumPaymentValue: 500, // pays off within a couple periods
+    });
+    const withoutOverride = amortizeSingleCard(card, 0, START);
+    const withOverride = amortizeSingleCard(card, 0, START, undefined, new Map([[50, 1000]]));
+
+    // Period 50 is never reached, so the override is simply never consulted.
+    expect(withOverride.schedule).toEqual(withoutOverride.schedule);
+  });
+
+  it('with no overrides, behaves exactly as before (backward compatible)', () => {
+    const card = makeCard({
+      balance: 1000, apr: 18,
+      minimumPaymentType: 'fixed', minimumPaymentValue: 75,
+    });
+    const withEmptyMap = amortizeSingleCard(card, 25, START, undefined, new Map());
+    const withUndefined = amortizeSingleCard(card, 25, START);
+
+    expect(withEmptyMap.schedule).toEqual(withUndefined.schedule);
+  });
+
   it('returns a null debt-free date when the minimum payment never covers interest', () => {
     // 60% APR monthly => 5% periodic interest on $1000 = $50/period, which a
     // $40 fixed minimum can never cover (Δ negative every period) — the

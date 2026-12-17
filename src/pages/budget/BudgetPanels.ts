@@ -16,7 +16,13 @@ export interface CategoryTotals {
   monthlyTotal: number;
 }
 
-export function renderSummary(income: number, expenses: number, surplus: number): HTMLElement {
+export function renderSummary(
+  income: number,
+  expenses: number,
+  surplus: number,
+  debtMinimums = 0,
+  available = surplus,
+): HTMLElement {
   const pct = income > 0 ? Math.round(Math.abs(surplus) / income * 100) : 0;
   const div = document.createElement('div');
   div.className = 'budget-summary';
@@ -40,6 +46,23 @@ export function renderSummary(income: number, expenses: number, surplus: number)
       <div class="budget-stat-sub">${income > 0 ? `${pct}% of income · recurring expenses only` : 'Add income to see this'}</div>
     </div>
   `;
+
+  // Only meaningful once there's debt to owe minimums on — otherwise "free after
+  // minimums" is just the surplus restated, and the extra card is noise.
+  if (debtMinimums > 0) {
+    const card = document.createElement('div');
+    card.className = 'budget-stat';
+    card.setAttribute('data-testid', 'budget-stat-available');
+    card.innerHTML = `
+      <div class="budget-stat-label">Free After Minimums</div>
+      <div class="budget-stat-value ${available >= 0 ? 'positive' : 'negative'}" data-testid="budget-available-value">
+        ${fmtCents.format(Math.abs(available))}
+      </div>
+      <div class="budget-stat-sub">${available >= 0 ? 'Available for extra debt payment' : 'Short of covering debt minimums'}</div>
+    `;
+    div.appendChild(card);
+  }
+
   return div;
 }
 
@@ -157,7 +180,13 @@ export function renderBreakdown(totals: CategoryTotals[], monthlyIncome: number)
   return card;
 }
 
-export function renderCashFlow(income: number, expenses: number, surplus: number): HTMLElement {
+export function renderCashFlow(
+  income: number,
+  expenses: number,
+  surplus: number,
+  debtMinimums = 0,
+  available = surplus,
+): HTMLElement {
   const card = document.createElement('div');
   card.className = 'card cashflow-card';
   card.setAttribute('data-testid', 'budget-cashflow-card');
@@ -178,6 +207,21 @@ export function renderCashFlow(income: number, expenses: number, surplus: number
       pct: income > 0 ? Math.min(Math.round(Math.abs(surplus) / income * 100), 100) : 0,
     },
   ];
+
+  if (debtMinimums > 0) {
+    bars.push({
+      label: 'Debt minimums',
+      value: debtMinimums,
+      color: 'var(--ff-rust)',
+      pct: income > 0 ? Math.min(Math.round(debtMinimums / income * 100), 100) : 0,
+    });
+    bars.push({
+      label: available >= 0 ? 'Free after minimums' : 'Short after minimums',
+      value: Math.abs(available),
+      color: available >= 0 ? 'var(--status-paid)' : 'var(--status-past-due)',
+      pct: income > 0 ? Math.min(Math.round(Math.abs(available) / income * 100), 100) : 0,
+    });
+  }
 
   bars.forEach(({ label, value, color, pct }) => {
     const group = document.createElement('div');

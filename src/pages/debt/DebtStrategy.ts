@@ -4,6 +4,8 @@ import { fmtCents } from '@/utils/finance';
 import { escapeHtml } from '@/utils/escapeHtml';
 import type { DebtAccount, DebtAccountType, DebtStrategy } from '@/types';
 import { userLocale } from '@/utils/locale';
+import { buildExtraPaymentField } from './ExtraPaymentField';
+import type { AvailableFunds } from '@/utils/availableFunds';
 
 const STRATEGY_DESCS: Record<DebtStrategy, string> = {
   avalanche: 'Pay off highest-APR account first. Saves the most interest overall.',
@@ -150,6 +152,7 @@ export function buildStrategyPanel(
   initialExtraPayment: number,
   initialCustomOrder: string[],
   horizonYears: number,
+  funds: AvailableFunds,
   onChange: {
     strategy: (s: DebtStrategy) => void;
     extraPayment: (e: number) => void;
@@ -251,20 +254,18 @@ export function buildStrategyPanel(
   renderCustomOrder(customOrderWrap);
   panel.appendChild(customOrderWrap);
 
-  const extraRow = document.createElement('div');
-  extraRow.className = 'extra-payment-row';
-  extraRow.innerHTML = `
-    <label for="extra-payment">Extra monthly payment</label>
-    <input id="extra-payment" type="number" min="0" step="10"
-      value="${localExtraPayment || ''}" placeholder="0" />
-    <span class="extra-payment-desc">Added on top of all minimums, directed at your focus account.</span>
-  `;
-  extraRow.querySelector<HTMLInputElement>('#extra-payment')!.addEventListener('input', (e) => {
-    localExtraPayment = parseFloat((e.target as HTMLInputElement).value) || 0;
-    onChange.extraPayment(localExtraPayment);
-    refreshPanel(panel);
-  });
-  panel.appendChild(extraRow);
+  panel.appendChild(buildExtraPaymentField({
+    id: 'extra-payment',
+    label: 'Extra monthly payment',
+    hint: 'Added on top of all minimums, directed at your focus account.',
+    initialValue: localExtraPayment,
+    funds,
+    onChange: (value) => {
+      localExtraPayment = value;
+      onChange.extraPayment(value);
+      refreshPanel(panel);
+    },
+  }));
 
   const resultsEl = document.createElement('div');
   resultsEl.id = 'strategy-results';

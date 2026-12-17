@@ -18,7 +18,10 @@ import {
   getCardCharges,
   getCategories,
   getBankAccounts,
+  getIncomeSources,
+  getExpenses,
 } from '@/db';
+import { computeAvailableFunds, type AvailableFunds } from '@/utils/availableFunds';
 import { fmtCents } from '@/utils/finance';
 import { escapeHtml } from '@/utils/escapeHtml';
 import { detectMinimumPaymentTrap } from '@/engine/amortize';
@@ -46,9 +49,13 @@ export class DebtPage {
   private extraPayment = 0;
   private selectedAccountId: string | null = null;
   private scheduleExtraPayment = 0;
+  private scheduleOverrides = new Map<string, Map<number, number>>();
   private _openChargesPanels = new Set<string>();
   private _chargesPageState = new Map<string, { page: number; pageSize: number; sortAsc: boolean }>();
   private container!: HTMLElement;
+  private funds: AvailableFunds = {
+    monthlyIncome: 0, monthlyExpenses: 0, surplus: 0, debtMinimums: 0, available: 0,
+  };
   private chartRef: ChartRef = { instance: null };
   private _sortModeRef = { value: 'priority-asc' };
 
@@ -61,13 +68,17 @@ export class DebtPage {
 
   private async load(): Promise<void> {
     try {
-      [this.accounts, this.payments, this.charges, this.expenseCategories, this.bankAccounts] = await Promise.all([
+      let incomeSources, expenses;
+      [this.accounts, this.payments, this.charges, this.expenseCategories, this.bankAccounts, incomeSources, expenses] = await Promise.all([
         getDebtAccounts(),
         getDebtPayments(),
         getCardCharges(),
         getCategories(),
         getBankAccounts(),
+        getIncomeSources(),
+        getExpenses(),
       ]);
+      this.funds = computeAvailableFunds(incomeSources, expenses, this.accounts);
       if (this.accounts.length > 0 && !this.selectedAccountId) {
         this.selectedAccountId = this.accounts[0]!.id;
       }
@@ -170,7 +181,7 @@ export class DebtPage {
 
     // ── Strategy + what-if ────────────────────────────────────────────────
     this.container.appendChild(buildStrategyPanel(
-      this.accounts, this.strategy, this.extraPayment, this.customOrder, this.horizonYears,
+      this.accounts, this.strategy, this.extraPayment, this.customOrder, this.horizonYears, this.funds,
       {
         strategy: (s) => { this.strategy = s; },
         extraPayment: (e) => { this.extraPayment = e; },
@@ -188,9 +199,22 @@ export class DebtPage {
 
     // ── Per-account schedule ──────────────────────────────────────────────
     this.container.appendChild(buildSchedulePanel(
-      this.accounts, this.selectedAccountId, this.horizonYears, this.scheduleExtraPayment,
-      (id) => { this.selectedAccountId = id; },
-      (extra) => { this.scheduleExtraPayment = extra; },
+      this.accounts, this.selectedAccountId, this.horizonYears, this.scheduleExtraPayment, this.funds,
+      this.scheduleOverrides,
+      {
+        onAccountChange: (id) => { this.selectedAccountId = id; },
+        onExtraPaymentChange: (extra) => { this.scheduleExtraPayment = extra; },
+        onOverrideChange: (accountId, period, value) => {
+          let overrides = this.scheduleOverrides.get(accountId);
+          if (!overrides) {
+            overrides = new Map();
+            this.scheduleOverrides.set(accountId, overrides);
+          }
+          if (value == null) overrides.delete(period);
+          else overrides.set(period, value);
+        },
+        onResetOverrides: (accountId) => { this.scheduleOverrides.delete(accountId); },
+      },
     ));
 
     // ── Payoff milestone timeline ──────────────────────────────────────────

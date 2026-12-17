@@ -49,6 +49,8 @@ function cardDebtStrategies(): HTMLElement {
     </div>
     <div class="edu-card-voice">
       <p>Expand any debt card to see its full <strong>amortization schedule</strong> — period, payment, principal, interest split, and remaining balance date by date. When a card reaches zero, its full payment rolls over to the next card automatically.</p>
+      <p>Both extra-payment boxes show <strong>Available from budget</strong>: your income minus recurring expenses minus every minimum payment. Hit <strong>Apply all</strong> to use it. Your minimums aren't expenses, so the Budget page's plain surplus counts them as spare money — this figure doesn't. Type more than it and you'll get a nudge saying how far over you are; the projection still runs, it just won't let a stretch goal pass for a plan.</p>
+      <p>Every row's <strong>Payment</strong> cell is editable — click in and type a real amount for that one period, like "$1,000 in April, $2,000 in June." The schedule recalculates everything after it, the row gets a gold highlight, and <strong>Reset to minimum payments</strong> clears the flat extra payment and every custom row in one click, back to the plain pre-calculated schedule. It's capped at what's actually owed that period, and it's independent of the strategy panel above, so you can run two different plans at once.</p>
       <p>When a card balance hits zero, a full-screen <strong>payoff celebration</strong> plays with dancing mascots and confetti.</p>
     </div>
   `;
