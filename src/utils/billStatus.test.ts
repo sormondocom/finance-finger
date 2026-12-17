@@ -216,6 +216,66 @@ describe('computeBillStatus', () => {
     expect(result.dueDayThisMonth?.getDate()).toBe(28);
   });
 
+  // ── Regression: paid on/after the due day rolls computeNextDue a full ──────
+  // interval forward, which must not make the bill vanish from the month it
+  // was actually paid in.
+
+  it('annual bill paid exactly on its due day still shows "paid" that same day (regression)', () => {
+    // Created and paid same-day: dueDay=17, lastPaid=Dec 17 2026 (today).
+    // computeNextDue rolls forward to Dec 17 2027 since the candidate
+    // (midnight) is <= lastPaid (also midnight) — without the prevDue check
+    // this returns {status:'ok', dueDayThisMonth:null} and the bill is
+    // dropped from December's calendar entirely.
+    const expense = makeExpense({
+      recurringFrequency: 'annual',
+      dueDay: 17,
+      date: new Date(2026, 11, 17).getTime(), // Dec 17, 2026
+    });
+    const result = computeBillStatus(expense, new Date(2026, 11, 17)); // "today" = Dec 17, 2026
+    expect(result.status).toBe('paid');
+    expect(result.dueDayThisMonth?.getFullYear()).toBe(2026);
+    expect(result.dueDayThisMonth?.getMonth()).toBe(11);
+    expect(result.dueDayThisMonth?.getDate()).toBe(17);
+  });
+
+  it('annual bill paid a few days after its due day still shows "paid" that month (regression)', () => {
+    // dueDay=10; paid Dec 15 (5 days late), same month.
+    const expense = makeExpense({
+      recurringFrequency: 'annual',
+      dueDay: 10,
+      date: new Date(2026, 11, 15).getTime(), // Dec 15, 2026
+    });
+    const result = computeBillStatus(expense, new Date(2026, 11, 20)); // Dec 20, 2026
+    expect(result.status).toBe('paid');
+    expect(result.dueDayThisMonth?.getDate()).toBe(10);
+  });
+
+  it('quarterly bill paid exactly on its due day still shows "paid" that same day (regression)', () => {
+    const expense = makeExpense({
+      recurringFrequency: 'quarterly',
+      dueDay: 20,
+      date: new Date(2026, 0, 20).getTime(), // Jan 20, 2026
+    });
+    const result = computeBillStatus(expense, new Date(2026, 0, 20)); // today = Jan 20, 2026
+    expect(result.status).toBe('paid');
+    expect(result.dueDayThisMonth?.getFullYear()).toBe(2026);
+    expect(result.dueDayThisMonth?.getMonth()).toBe(0);
+    expect(result.dueDayThisMonth?.getDate()).toBe(20);
+  });
+
+  it('annual bill correctly shows past-due/upcoming the following year after being paid on its due day (no stale "paid" leak)', () => {
+    // Paid on the due day last year (Dec 17 2025); viewing Dec 2026 — the
+    // new cycle is due and unpaid, must not still read as "paid".
+    const expense = makeExpense({
+      recurringFrequency: 'annual',
+      dueDay: 17,
+      date: new Date(2025, 11, 17).getTime(), // Dec 17, 2025
+    });
+    const result = computeBillStatus(expense, new Date(2026, 11, 20)); // Dec 20, 2026 — 3 days past due
+    expect(result.status).toBe('past-due');
+    expect(result.dueDayThisMonth?.getFullYear()).toBe(2026);
+  });
+
   // ── notYetBilled — nothing has ever been paid against this bill ────────────
 
   it('notYetBilled with a future due date is suppressed to ok (more than 7 days out)', () => {

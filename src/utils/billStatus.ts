@@ -102,6 +102,23 @@ export function computeBillStatus(expense: Expense, now = new Date()): BillPayme
   if (interval > 1) {
     const nextDue = computeNextDue(lastPaid, expense.dueDay, interval);
 
+    // The cycle lastPaid most recently satisfied — one interval behind
+    // nextDue. When a bill is paid ON OR AFTER its due day (the common
+    // case), computeNextDue's candidate-<=-lastPaid check has already
+    // rolled nextDue forward a full interval, landing it in a different
+    // (often later-year) month than the one that was just paid — without
+    // this, the bill would vanish from the calendar entirely in the very
+    // month it was paid in, instead of showing "paid".
+    let prevMonth = nextDue.getMonth() - interval;
+    let prevYear = nextDue.getFullYear();
+    if (prevMonth < 0) { prevYear -= 1; prevMonth += 12; }
+    const prevMaxDay = new Date(prevYear, prevMonth + 1, 0).getDate();
+    const prevDue = new Date(prevYear, prevMonth, Math.min(expense.dueDay, prevMaxDay));
+
+    if (prevDue.getFullYear() === year && prevDue.getMonth() === month && lastPaid >= prevDue) {
+      return { status: 'paid', dueDayThisMonth: prevDue };
+    }
+
     if (nextDue.getFullYear() !== year || nextDue.getMonth() !== month) {
       return { status: 'ok', dueDayThisMonth: null };
     }
